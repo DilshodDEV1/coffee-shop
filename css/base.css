@@ -1,0 +1,32 @@
+:root {
+  --enamel: #0d3b38;
+  --enamel-deep: #072624;
+  --caramel: #e3a45a;
+  --milk: #f1f6f3;
+  --espresso: #2a140d;
+  --berry: #c2344d;
+  --pad: clamp(1.25rem, 5vw, 5rem);
+  --display: "Unbounded", system-ui, sans-serif;
+  --body: "Manrope", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--enamel); color: var(--milk); font: 400 1.05rem/1.6 var(--body); overflow-x: clip; }
+a { color: inherit; }
+h1, h2 { font-family: var(--display); line-height: 1.1; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 5.2vw, 4.6rem); font-weight: 800; letter-spacing: -0.02em; }
+.title { font-size: clamp(2rem, 6vw, 4rem); font-weight: 800; margin-bottom: 2.5rem; }
+:focus-visible { outline: 3px solid var(--caramel); outline-offset: 3px; }
+.btn {
+  display: inline-block; font: 700 1rem var(--body); text-decoration: none; cursor: pointer;
+  padding: .85rem 1.5rem; border-radius: 999px; border: 2px solid var(--caramel);
+  background: var(--caramel); color: var(--espresso); transition: transform .15s, background .15s;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn.ghost { background: transparent; color: var(--milk); }
+.btn[aria-pressed="true"] { background: var(--berry); border-color: var(--berry); }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}

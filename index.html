@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crema: кофейня</title>
+<meta name="claude:search" content="A one-page website for a coffee shop with a 3D cup that fills with coffee, a scroll-driven brewing animation, a drink menu showing each drink's layers, and contacts. Deep teal and caramel colours, Russian text.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&family=Unbounded:wght@500;800&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/sections.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#hero" data-bind="name">Crema</a>
+  <nav>
+    <a href="#brew">Как варим</a>
+    <a href="#menu">Меню</a>
+    <a href="#visit">Контакты</a>
+  </nav>
+</header>
+
+<main>
+  <section id="hero" class="hero">
+    <video class="hero-video" id="heroVideo" muted loop playsinline preload="auto" aria-hidden="true"></video>
+    <div class="hero-text">
+      <h1>Горячий кофе, который пахнет на всю улицу</h1>
+      <p class="lead">Зёрна мелем под каждую чашку. Заходите согреться или возьмите с собой.</p>
+      <div class="actions">
+        <a class="btn" href="#menu">Выбрать напиток</a>
+        <button class="btn ghost" id="repour" type="button">Налить ещё раз</button>
+        <button class="btn ghost" id="sound" type="button" aria-pressed="false">Включить звук</button>
+      </div>
+      <p class="status" id="status" aria-live="polite"></p>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="cup" aria-label="3D чашка кофе, в которую наливают напиток. Потяните, чтобы повернуть."></canvas>
+      <p class="hint">Потяните чашку, чтобы повернуть</p>
+    </div>
+  </section>
+
+  <section id="brew" class="brew">
+    <div class="brew-stage">
+      <canvas id="brewCanvas" aria-hidden="true"></canvas>
+    </div>
+    <ol class="steps">
+      <li class="step"><h2>Зерно</h2><p>Обжаренные зёрна засыпаются в кофемолку прямо перед заказом.</p></li>
+      <li class="step"><h2>Помол</h2><p>Жернова дают ровную крошку: от неё зависит вкус.</p></li>
+      <li class="step"><h2>Эспрессо</h2><p>Горячая вода под давлением проходит через кофе за 25–30 секунд.</p></li>
+      <li class="step"><h2>Молоко</h2><p>Взбитое молоко вливается тонкой струёй и рисует узор.</p></li>
+    </ol>
+  </section>
+
+  <section id="menu" class="menu">
+    <h2 class="title">Меню</h2>
+    <div class="menu-grid">
+      <ul class="drinks" id="drinks"></ul>
+      <figure class="anatomy">
+        <div class="glass" id="glass"></div>
+        <figcaption><strong id="drinkName"></strong><span id="drinkNote"></span></figcaption>
+      </figure>
+    </div>
+    <p class="note">Цены примерные. Замените их в файле js/config.js.</p>
+  </section>
+
+  <section id="visit" class="visit">
+    <h2 class="title">Ждём вас</h2>
+    <dl>
+      <div><dt>Адрес</dt><dd data-bind="address"></dd></div>
+      <div><dt>Часы работы</dt><dd data-bind="hoursText"></dd></div>
+      <div><dt>Телефон</dt><dd><a id="phone" data-bind="phone"></a></dd></div>
+    </dl>
+    <div class="actions">
+      <a class="btn" id="telegram" target="_blank" rel="noopener">Написать в Telegram</a>
+      <a class="btn ghost" id="map" target="_blank" rel="noopener">Открыть карту</a>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/ui/sound.js"></script>
+<script src="js/scene/coffee-scene.js"></script>
+<script src="js/ui/brew.js"></script>
+<script src="js/ui/menu.js"></script>
+<script src="js/ui/hero-video.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

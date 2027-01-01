@@ -1,0 +1,25 @@
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; padding-top: 5.5rem; text-align: center; }
+  .lead { margin-inline: auto; }
+  .actions { justify-content: center; }
+  .stage { height: 38svh; order: -1; }
+  .hint { display: none; }
+  .hero { gap: .75rem; align-content: start; }
+  .brew { grid-template-columns: 1fr; padding: 0 1.25rem; }
+  .brew-stage { height: 55svh; z-index: 1; background: var(--enamel-deep); }
+  .step { min-height: 100svh; justify-content: flex-end; padding-bottom: 14svh; text-align: center; align-items: center; }
+  .menu-grid { grid-template-columns: 1fr; gap: 2rem; }
+  .anatomy { position: static; order: -1; }
+  .glass { height: 240px; width: 180px; }
+  .visit dl { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .top { flex-direction: column; gap: .35rem; }
+  .top nav { gap: 1.25rem; font-size: .9rem; }
+  .hero { padding-top: 7rem; }
+}
+
+@media (max-width: 860px) {
+  .hero.has-video { align-content: end; }
+  .hero.has-video::after { background: linear-gradient(0deg, rgba(7,38,36,.95) 30%, rgba(7,38,36,.15)); }
+}
