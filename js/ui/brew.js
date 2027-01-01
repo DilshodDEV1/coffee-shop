@@ -1,96 +1,135 @@
-/* Scroll-driven 2D canvas: beans -> grinding -> espresso -> milk. */
+/* Scroll-driven 3D story: beans -> grinding -> espresso -> milk. */
 window.Brew = (() => {
-  const W = 600, H = 600;
+  function buildStages(mat) {
+    const { Parts, Fluids, Studio } = window;
+    const tmp = new THREE.Vector3();
 
-  function cup(g, level, heart) {
-    g.fillStyle = "#f4efe6";
-    g.beginPath();
-    g.moveTo(190, 390); g.lineTo(410, 390); g.quadraticCurveTo(400, 520, 300, 520); g.quadraticCurveTo(200, 520, 190, 390);
-    g.fill();
-    g.strokeStyle = "#f4efe6"; g.lineWidth = 16;
-    g.beginPath(); g.arc(412, 435, 34, -1.4, 1.7); g.stroke();
-    g.fillStyle = "#1a0b06";
-    g.beginPath(); g.ellipse(300, 390, 108, 24, 0, 0, 7); g.fill();
-    if (level > 0) {
-      g.fillStyle = "#9b5b2c";
-      g.beginPath(); g.ellipse(300, 398 - level * 8, 60 + level * 45, 8 + level * 13, 0, 0, 7); g.fill();
-    }
-    if (heart > 0) {
-      g.save(); g.translate(300, 390); g.scale(heart, heart * 0.35);
-      g.fillStyle = "#fbeed6";
-      g.beginPath(); g.moveTo(0, 40); g.bezierCurveTo(-80, -10, -45, -70, 0, -30); g.bezierCurveTo(45, -70, 80, -10, 0, 40);
-      g.fill(); g.restore();
-    }
-  }
+    // 1. beans falling into the hopper
+    const beansStage = new THREE.Group();
+    const grinderA = Studio.shadows(Parts.grinder(mat));
+    grinderA.position.y = -0.4;
+    const falling = Parts.beans(mat, 70, 0.14);
+    beansStage.add(grinderA, ...falling);
 
-  function bean(g, x, y, angle) {
-    g.save(); g.translate(x, y); g.rotate(angle);
-    g.fillStyle = "#7a4324";
-    g.beginPath(); g.ellipse(0, 0, 13, 19, 0, 0, 7); g.fill();
-    g.strokeStyle = "#2a140d"; g.lineWidth = 3;
-    g.beginPath(); g.moveTo(0, -16); g.bezierCurveTo(8, -5, -8, 5, 0, 16); g.stroke();
-    g.restore();
-  }
+    // 2. grinding
+    const grindStage = new THREE.Group();
+    const grinderB = Studio.shadows(Parts.grinder(mat));
+    grinderB.position.y = 0.35;
+    const hopperBeans = Parts.beans(mat, 40, 0.15);
+    hopperBeans.forEach((bean, i) => {
+      const a = i * 2.399, r = 0.15 + (i % 5) * 0.1;
+      bean.position.set(Math.cos(a) * r, 0.75 + (i % 4) * 0.13, Math.sin(a) * r);
+      bean.rotation.set(i, i * 2, i * 3);
+    });
+    const powder = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.022, 0),
+      new THREE.MeshStandardMaterial({ color: new THREE.Color(0x5a2d16).convertSRGBToLinear(), roughness: 0.9 }), 500);
+    powder.frustumCulled = false;
+    const heap = new THREE.Mesh(new THREE.ConeGeometry(0.75, 0.7, 64),
+      new THREE.MeshStandardMaterial({ color: new THREE.Color(0x4a2410).convertSRGBToLinear(), roughness: 1 }));
+    heap.receiveShadow = true;
+    grindStage.add(grinderB, powder, heap, ...hopperBeans);
 
-  function grinder(g, shake) {
-    g.save(); g.translate(shake, 0);
-    g.fillStyle = "#e3a45a";
-    g.beginPath(); g.moveTo(180, 150); g.lineTo(420, 150); g.lineTo(350, 270); g.lineTo(250, 270); g.fill();
-    g.fillStyle = "#c2344d"; g.fillRect(230, 270, 140, 80);
-    g.restore();
-  }
+    // 3. espresso extraction
+    const shotStage = new THREE.Group();
+    const filter = Studio.shadows(Parts.portafilter(mat));
+    filter.position.y = 2;
+    const shotCup = Studio.shadows(Parts.cup(mat));
+    shotCup.scale.setScalar(0.75);
+    shotCup.position.y = -0.7;
+    const shotSurface = Fluids.surface();
+    shotCup.add(shotSurface);
+    const shots = [-0.16, 0.16].map((x) => {
+      const s = Fluids.stream("#5a260b", 0.035);
+      s.material.uniforms.uA.value.set(x, 1.36, 0);
+      return s;
+    });
+    shotStage.add(filter, shotCup, ...shots);
 
-  const scenes = [
-    (g, p, t) => {
-      for (let i = 0; i < 14; i++) {
-        const y = ((t * 110 + i * 53) % 260) - 40;
-        bean(g, 240 + ((i * 47) % 120), y, t * 2 + i);
+    // 4. milk and latte art
+    const milkStage = new THREE.Group();
+    const milkCup = Studio.shadows(Parts.cup(mat));
+    milkCup.position.y = -0.35;
+    const milkSurface = Fluids.surface();
+    milkCup.add(milkSurface);
+    const pitcher = Studio.shadows(Parts.pitcher(mat));
+    const milk = Fluids.stream("#f3e6d2", 0.06);
+    milkStage.add(milkCup, pitcher, milk);
+
+    const dummy = new THREE.Object3D();
+    const updates = [
+      (p, t) => {
+        falling.forEach((bean, i) => {
+          const life = (t * 0.45 + i * 0.137) % 1;
+          const a = i * 2.399;
+          const r = (0.15 + (i % 7) * 0.09) * (1 - life * 0.7);
+          bean.position.set(Math.cos(a) * r, 3.2 - life * life * 2.6, Math.sin(a) * r);
+          bean.rotation.set(t * 2 + i, t + i * 2, i);
+        });
+      },
+      (p, t) => {
+        grinderB.position.x = Math.sin(t * 55) * 0.012;
+        for (let i = 0; i < powder.count; i++) {
+          const life = (t * 0.9 + i * 0.618) % 1;
+          const a = i * 2.399, r = 0.05 + ((i * 7) % 13) * 0.012;
+          dummy.position.set(Math.cos(a) * r, -0.5 - life * life * (1.35 - 0.7 * p), Math.sin(a) * r);
+          dummy.updateMatrix();
+          powder.setMatrixAt(i, dummy.matrix);
+        }
+        powder.instanceMatrix.needsUpdate = true;
+        const grow = 0.15 + p * 0.85;
+        heap.scale.set(grow, grow, grow);
+        heap.position.y = -2 + 0.35 * grow;
+      },
+      (p, t) => {
+        const y = -0.8 + p * 1.3;
+        shotSurface.position.y = y;
+        shotSurface.scale.setScalar(Parts.innerRadius(y) - 0.015);
+        shotSurface.material.uniforms.uTime.value = t;
+        shotSurface.material.uniforms.uRipple.value = p < 1 ? 1 : 0;
+        shots.forEach((s, i) => {
+          s.visible = p < 1;
+          s.material.uniforms.uB.value.set(i ? 0.1 : -0.1, -0.7 + y * 0.75, 0);
+          s.material.uniforms.uTime.value = t + i;
+        });
+      },
+      (p, t) => {
+        const y = 0.2 + p * 0.62;
+        milkSurface.position.y = y;
+        milkSurface.scale.setScalar(Parts.innerRadius(y) - 0.015);
+        milkSurface.material.uniforms.uTime.value = t;
+        milkSurface.material.uniforms.uArt.value = p;
+        milkSurface.material.uniforms.uRipple.value = p < 1 ? 1 : 0;
+        const done = Math.max(0, (p - 0.85) / 0.15);
+        pitcher.position.set(-1.6 - done, 1.95 + done, 0);
+        pitcher.rotation.z = -0.95 * (1 - done);
+        pitcher.updateMatrix();
+        tmp.copy(pitcher.userData.spout).applyMatrix4(pitcher.matrix);
+        milk.visible = p < 0.85;
+        milk.material.uniforms.uA.value.copy(tmp);
+        milk.material.uniforms.uB.value.set(0, y - 0.35, 0);
+        milk.material.uniforms.uTime.value = t;
       }
-      grinder(g, 0); cup(g, 0, 0);
-    },
-    (g, p, t) => {
-      grinder(g, Math.sin(t * 60) * 4);
-      g.fillStyle = "#8a5232";
-      for (let i = 0; i < 90; i++) {
-        const y = 350 + ((t * 200 + i * 17) % 110);
-        g.fillRect(270 + ((i * 31) % 60), y, 4, 4);
-      }
-      g.beginPath(); g.moveTo(240, 480); g.quadraticCurveTo(300, 480 - 90 * p, 360, 480); g.fill();
-      g.fillStyle = "#e3a45a"; g.fillRect(225, 478, 150, 16);
-    },
-    (g, p, t) => {
-      g.fillStyle = "#b9c6c2"; g.fillRect(170, 130, 260, 90);
-      g.fillStyle = "#e3a45a"; g.fillRect(240, 220, 120, 45);
-      g.strokeStyle = "#7a4324"; g.lineWidth = 7; g.lineCap = "round";
-      [278, 322].forEach((x) => {
-        g.beginPath(); g.moveTo(x, 270);
-        g.quadraticCurveTo(x + Math.sin(t * 9 + x) * 3, 330, x, 385); g.stroke();
-      });
-      cup(g, p, 0);
-    },
-    (g, p, t) => {
-      g.save(); g.translate(410, 200); g.rotate(-0.65);
-      g.fillStyle = "#b9c6c2"; g.fillRect(-55, -70, 110, 140);
-      g.restore();
-      cup(g, 1, Math.min(1, p * 1.3));
-      if (p < 0.8) {
-        g.strokeStyle = "#fbeed6"; g.lineWidth = 10 + Math.sin(t * 20) * 2; g.lineCap = "round";
-        g.beginPath(); g.moveTo(345, 190); g.quadraticCurveTo(300, 220, 300, 380); g.stroke();
-      }
-    }
-  ];
+    ];
+
+    return [beansStage, grindStage, shotStage, milkStage].map((group, i) => ({ group, update: updates[i] }));
+  }
 
   /** @param {HTMLCanvasElement} canvas @param {NodeListOf<HTMLElement>} steps */
-  function init(canvas, steps) {
-    const g = canvas.getContext("2d");
-    if (!g) { console.error("2D canvas is not supported"); return; }
+  function start(canvas, steps) {
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let visible = false;
+    const { renderer, scene, camera } = window.Studio.create(canvas);
+    const stages = buildStages(window.Studio.materials());
+    stages.forEach((s) => scene.add(s.group));
+    scene.add(window.Studio.shadowFloor(-2.05));
+    let visible = false, distance = 11;
 
     function resize() {
-      const ratio = Math.min(window.devicePixelRatio, 2);
-      canvas.width = canvas.clientWidth * ratio;
-      canvas.height = canvas.clientHeight * ratio;
+      const { clientWidth: w, clientHeight: h } = canvas;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      distance = Math.max(10.5, 8.5 / camera.aspect);
+      camera.updateProjectionMatrix();
     }
 
     /** Active step and progress (0..1) from scroll position. */
@@ -99,26 +138,37 @@ window.Brew = (() => {
       let index = 0;
       steps.forEach((s, i) => { if (s.getBoundingClientRect().top < line) index = i; });
       const rect = steps[index].getBoundingClientRect();
-      const p = Math.max(0, Math.min(1, (line - rect.top) / (rect.height * 0.7)));
-      return { index, p };
+      return { index, p: Math.max(0, Math.min(1, (line - rect.top) / (rect.height * 0.7))) };
     }
 
     function frame(now) {
       requestAnimationFrame(frame);
       if (!visible) return;
+      const t = calm ? 0 : now / 1000;
       const { index, p } = progress();
       steps.forEach((s, i) => s.classList.toggle("active", i === index));
-      const scale = Math.min(canvas.width / W, canvas.height / H);
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.clearRect(0, 0, canvas.width, canvas.height);
-      g.setTransform(scale, 0, 0, scale, (canvas.width - W * scale) / 2, (canvas.height - H * scale) / 2);
-      scenes[index](g, p, calm ? 0 : now / 1000);
+      stages.forEach((s, i) => { s.group.visible = i === index; });
+      stages[index].update(p, t);
+      const orbit = Math.sin(t * 0.2) * 0.18;
+      camera.position.set(Math.sin(orbit) * distance, 4.4, Math.cos(orbit) * distance);
+      camera.lookAt(0, 0.3, 0);
+      renderer.render(scene, camera);
     }
 
     new ResizeObserver(resize).observe(canvas);
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas.closest("section"));
     resize();
     requestAnimationFrame(frame);
+  }
+
+  function init(canvas, steps) {
+    try {
+      if (!window.THREE) throw new Error("three.js did not load");
+      start(canvas, steps);
+    } catch (error) {
+      console.error("Brew animation failed:", error);
+      steps.forEach((s) => s.classList.add("active"));
+    }
   }
 
   return { init };
